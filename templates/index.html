@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Book</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body data-bs-theme="light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold fs-3" href="#">📇 Contact Book</a>
+        
+        <div class="d-flex align-items-center gap-3">
+            <button class="btn btn-light fw-semibold" onclick="showAddModal()">
+                <i class="bi bi-plus-circle-fill"></i> Add Contact
+            </button>
+            
+            <div class="dropdown">
+                <button class="btn btn-light d-flex align-items-center gap-2 dropdown-toggle" data-bs-toggle="dropdown">
+                    <img id="profilePic" src="https://via.placeholder.com/32" class="rounded-circle" width="32" height="32">
+                    <span id="profileName">Loading...</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" onclick="showProfileModal()">👤 Profile</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" onclick="logout()">Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+    <!-- Dashboard Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card h-100 text-center shadow-sm">
+                <div class="card-body">
+                    <h4 id="totalContacts" class="fw-bold text-primary mb-0">0</h4>
+                    <p class="text-muted mb-0">Total Contacts</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card h-100 text-center shadow-sm">
+                <div class="card-body">
+                    <h4 id="favContacts" class="fw-bold text-warning mb-0">0</h4>
+                    <p class="text-muted mb-0">Favorites</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card h-100 text-center shadow-sm">
+                <div class="card-body">
+                    <h4 id="taggedContacts" class="fw-bold mb-0">0</h4>
+                    <p class="text-muted mb-0">With Tags</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <button onclick="loadContacts()" class="btn btn-outline-primary w-100 h-100">
+                <i class="bi bi-arrow-clockwise"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Bulk Bar -->
+    <div id="bulkBar" class="card mb-3 d-none">
+        <div class="card-body d-flex align-items-center gap-3">
+            <span id="selectedCount" class="fw-semibold">0 selected</span>
+            <button class="btn btn-sm btn-danger" onclick="bulkDelete()">Delete Selected</button>
+            <button class="btn btn-sm btn-outline-secondary ms-auto" onclick="clearSelection()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Contacts Table -->
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle" id="contactsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th width="40px"><input type="checkbox" id="selectAll" onclick="toggleSelectAll()"></th>
+                            <th>Name</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Company</th>
+                            <th>Tags</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="contactsBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add/Edit Contact Modal -->
+<div class="modal fade" id="contactModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="modalTitle">Add New Contact</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="contactForm">
+                    <input type="hidden" id="contactId">
+
+                    <div class="row">
+                        <!-- Avatar -->
+                        <div class="col-md-3 text-center">
+                            <div id="avatarPreview" class="mx-auto mb-3 rounded-circle border border-3 overflow-hidden" style="width:130px;height:130px;background:#f8f9fa;">
+                                <img id="avatarImage" style="width:100%;height:100%;object-fit:cover;display:none;", alt="avatar">
+                                <div id="avatarInitial" class="h-100 d-flex align-items-center justify-content-center fs-1 fw-bold text-white">JD</div>
+                            </div>
+                            <input type="file" id="avatarInput" accept="image/*" class="d-none" onchange="previewAvatar(event)">
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="document.getElementById('avatarInput').click()">Upload Photo</button>
+                        </div>
+
+                        <!-- Form -->
+                        <div class="col-md-9">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                                    <input type="text" id="name" class="form-control" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Phone <span class="text-danger">*</span></label>
+                                    <input type="tel" id="phone" class="form-control" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Email</label>
+                                    <input type="email" id="email" class="form-control">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Company</label>
+                                    <input type="text" id="company" class="form-control">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Job Title</label>
+                                    <input type="text" id="jobTitle" class="form-control">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Address</label>
+                                    <textarea id="address" class="form-control" rows="2"></textarea>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Tags (comma separated)</label>
+                                    <input type="text" id="tagsInput" class="form-control" placeholder="family, work, friend">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveContact()">Save Contact</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Profile Modal -->
+<div class="modal fade" id="profileModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">My Profile</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <img id="profileModalPic" src="https://via.placeholder.com/120" class="rounded-circle mb-3" width="120" height="120", alt="profileimg">
+                <h4 id="profileModalName">User Name</h4>
+                <p id="profileModalEmail" class="text-muted">user@example.com</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
